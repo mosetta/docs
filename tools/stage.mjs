@@ -2,7 +2,6 @@ import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 import path from 'node:path';
-import { parseDepId } from '@mosetta/core/naming';
 import { build, cli, composeBundle, digestOf, palette, repo, version } from './pack.mjs';
 import { stageOf } from './targets.mjs';
 import { gatherDocs } from './gather.mjs';
@@ -37,7 +36,7 @@ async function release() {
     headers: { authorization: `Bearer ${token}`, 'x-mosetta-project': 'docs' },
   });
   // Include stylesheets locally. Hydrated components load their CSS from the site's code origin.
-  const released = known.released.filter((id) => !parseDepId(id)?.subpath?.endsWith('.css'));
+  const released = known.released.filter((id) => !(id.startsWith('deps/') && id.endsWith('.css')));
   const root = mkdtempSync(path.join(tmpdir(), 'mosetta-docs-'));
   try {
     const descriptor = path.join(root, 'released.json');

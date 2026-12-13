@@ -2,7 +2,7 @@
 // fenced code (with optional title="..."), lists, quotes, tables, inline code, emphasis, links —
 // plus generative doc directives (`@preview`, `@callout`, `@diagram`, standalone `![alt](src)`,
 // ```preview, ```callout, ```tabs, ```steps, ```cards) and explicit `<a id>` anchors.
-import { isValidPackageName } from '@mosetta/core/naming';
+const PREVIEW_PACKAGE = /^(?:@[a-z0-9][a-z0-9-]{0,63}\/)?[a-z0-9][a-z0-9._-]{0,63}$/;
 
 /** valid callout tones matching `tiles/callout` */
 export const CALLOUT_TONES = Object.freeze(['why', 'tip', 'note', 'warning']);
@@ -20,7 +20,7 @@ function isValidTileAddress(address) {
   if (slash <= 0) return false;
   const pkg = address.slice(0, slash);
   const tile = address.slice(slash + 1);
-  return isValidPackageName(pkg) && TILE_PATH_RE.test(tile);
+  return !pkg.endsWith('.') && PREVIEW_PACKAGE.test(pkg) && TILE_PATH_RE.test(tile);
 }
 
 const FENCE_RE = /^(\s*)(```|~~~)\s*([\w+-]*)(?:\s+(.*))?$/;

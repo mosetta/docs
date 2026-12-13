@@ -9,13 +9,14 @@
 import { stageOf } from './targets.mjs';
 import { digestOf, readImage } from './pack.mjs';
 import path from 'node:path';
-import { formatBlueprintRef, formatPrefabRef, parseBlueprintRef, parsePrefabRef } from '@mosetta/core/naming';
 import { mcpClient } from './mcpClient.mjs';
 import { gatherDocs } from './gather.mjs';
 import { gatherGuides } from './guides.mjs';
 import { collectDiagramAssets, docsSitePages } from './sitePages.mjs';
 
 const SITE = 'docs';
+// Only the editor's page shell is managed here. Preserve any custom roots.
+const shellVersion = (reference) => /^@mosetta\/editor@(\d+\.\d+\.\d+)\/page(?:\/component)?$/.exec(reference)?.[1];
 const MIME_BY_EXT = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -118,15 +119,13 @@ const existing = new Map((Array.isArray(listed) ? listed : listed.pages ?? []).m
 // Read the site's `theme` prefab (when present) to discover the current @mosetta/editor version for
 // page roots and to wrap newly created pages in the site's frame.
 let themeEditorVersion = args['editor-version'] && args['editor-version'] !== 'yes' ? args['editor-version'] : null;
+if (themeEditorVersion && !/^\d+\.\d+\.\d+$/.test(themeEditorVersion)) throw new Error('Use an exact editor version');
 let themePrefabRef = null;
 try {
   const theme = await call('read_page', { kind: 'prefabs', name: 'theme', format: 'nodes' });
   const rootRef = theme.nodes?.find((n) => n.depth === 0)?.reference ?? '';
-  const parsedRoot = parseBlueprintRef(rootRef);
-  if (parsedRoot?.pkg === '@mosetta/editor' && parsedRoot.tile === 'page') {
-    themeEditorVersion = themeEditorVersion ?? parsedRoot.version;
-  }
-  themePrefabRef = formatPrefabRef(SITE, 'theme');
+  themeEditorVersion ??= shellVersion(rootRef);
+  themePrefabRef = `${SITE}@live/theme/prefab`;
 } catch {
   // safe: a fresh docs site may not have a `theme` prefab yet
 }
@@ -148,9 +147,8 @@ for (const page of pages) {
     target = opened.target ?? target;
     const read = await call('read_page', { name: page.name, draftId, format: 'nodes' });
     const root = read.nodes.find((n) => n.depth === 0);
-    const frame = read.nodes.find((n) => n.depth === 1 && parsePrefabRef(n.reference) !== null) ?? null;
-    const parsedRoot = parseBlueprintRef(root?.reference ?? '');
-    const rootVersion = parsedRoot?.pkg === '@mosetta/editor' && parsedRoot.tile === 'page' ? parsedRoot.version : null;
+    const frame = read.nodes.find((n) => n.depth === 1 && n.reference?.endsWith('/prefab') && n.reference.includes('@live/')) ?? null;
+    const rootVersion = shellVersion(root?.reference);
     const needsRootUpgrade = Boolean(themeEditorVersion && rootVersion && rootVersion !== themeEditorVersion);
     const edited = needsRootUpgrade
       ? await call('save_draft', {
@@ -160,8 +158,8 @@ for (const page of pages) {
         seq: read.seq ?? seq,
         page: {
           id: root.id,
-          reference: formatBlueprintRef({ pkg: '@mosetta/editor', version: themeEditorVersion, tile: 'page' }),
-          fallback: formatBlueprintRef({ pkg: '@mosetta/editor', version: themeEditorVersion, tile: 'hostFallback' }),
+          reference: `@mosetta/editor@${themeEditorVersion}/page`,
+          fallback: `@mosetta/editor@${themeEditorVersion}/hostFallback`,
           pattern: page.route,
           ssr: true,
           meta: page.meta,
@@ -203,8 +201,8 @@ for (const page of pages) {
         seq,
         page: {
           id: page.name,
-          reference: formatBlueprintRef({ pkg: '@mosetta/editor', version: themeEditorVersion, tile: 'page' }),
-          fallback: formatBlueprintRef({ pkg: '@mosetta/editor', version: themeEditorVersion, tile: 'hostFallback' }),
+          reference: `@mosetta/editor@${themeEditorVersion}/page`,
+          fallback: `@mosetta/editor@${themeEditorVersion}/hostFallback`,
           pattern: page.route,
           ssr: true,
           meta: page.meta,
