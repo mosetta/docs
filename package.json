@@ -1,0 +1,62 @@
+{
+  "name": "@mosetta/docs",
+  "version": "0.0.39",
+  "private": true,
+  "description": "The blocks of mosetta's documentation site: a site on the platform whose pages are made from the doc comments in the framework's code",
+  "exports": {
+    "./*": "./tiles/*/*.component.tsx"
+  },
+  "mosetta": {},
+  "scripts": {
+    "lint": "oxlint --deny-warnings tiles tools test system-pages.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node tools/build.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "stage": "node tools/stage.mjs",
+    "compose": "node tools/compose.mjs",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "dependencies": {
+    "@mosetta/core": "0.0.59",
+    "@mosetta/react": "0.0.59",
+    "@mosetta/settings": "0.0.59",
+    "@mosetta/ui": "0.0.59",
+    "react": "19.2.0"
+  },
+  "devDependencies": {
+    "@mosetta/build": "0.0.59",
+    "@mosetta/cli": "0.0.60-stage.20261213180041",
+    "@mosetta/testing": "0.0.9",
+    "@types/node": "26.6.10",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "oxlint": "1.95.0",
+    "playwright": "1.65.1",
+    "react-dom": "19.2.0",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mosetta/docs.git"
+  },
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=24"
+  },
+  "pnpm": {
+    "overrides": {
+      "react": "19.2.0",
+      "react-dom": "19.2.0",
+      "scheduler": "0.27.0",
+      "@mosetta/testing>@mosetta/core": "0.0.59",
+      "@mosetta/testing>@mosetta/react": "0.0.59",
+      "@mosetta/testing>@mosetta/runtime": "0.0.59",
+      "@mosetta/testing>@mosetta/di": "0.0.59",
+      "@mosetta/testing>@mosetta/server-action": "0.0.59",
+      "@mosetta/testing>@mosetta/telemetry": "0.0.13"
+    }
+  }
+}

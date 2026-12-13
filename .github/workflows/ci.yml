@@ -1,0 +1,58 @@
+name: Docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Stage to publish
+        type: choice
+        required: true
+        options: [stage-cf, stage-vps]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+  stage:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: check
+    environment: ${{ inputs.target }}
+    concurrency: docs-${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm stage "$STAGE"
+        env:
+          STAGE: ${{ inputs.target }}
+          MOSETTA_TOKEN: ${{ secrets.MOSETTA_TOKEN }}
+          MOSETTA_OPERATOR_TOKEN: ${{ secrets.MOSETTA_OPERATOR_TOKEN }}
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: pnpm smoke "$STAGE"
+        env:
+          STAGE: ${{ inputs.target }}
