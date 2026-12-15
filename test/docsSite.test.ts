@@ -204,6 +204,12 @@ describe('the docs site lays the documentation out as Fumadocs pages', () => {
     const quickNodes = flat(pages.find((p) => p.route === '/quick-start')!.layout);
     expect(quickNodes.some((n) => n.reference === 'docs:steps')).toBe(true);
     expect(quickNodes.some((n) => n.reference === 'docs:tabs')).toBe(true);
+    // Path B: into a new folder, or into the folder you are already in, with each package manager
+    const quickTabs = String(quickNodes.find((n) => n.reference === 'docs:tabs')?.settings?.itemsJson);
+    expect(quickTabs).toContain('npm create mosetta@latest my-site');
+    for (const command of ['npm create mosetta@latest . --yes', 'pnpm create mosetta@latest . --yes', 'bun create mosetta@latest . --yes']) {
+      expect(quickTabs).toContain(command);
+    }
 
     const frontendNodes = flat(pages.find((p) => p.route === '/frontend-architecture')!.layout);
     expect(frontendNodes.filter((n) => n.reference === 'docs:diagram')).toHaveLength(2);

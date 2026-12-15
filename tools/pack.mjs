@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { systemPages } from '../system-pages.mjs';
@@ -52,6 +52,13 @@ export function build(out, released) {
     throw new Error('Unexpected documentation palette manifest');
   }
   const { files, bundle } = composeBundle();
+  // The CLI logs and skips a server side it cannot bundle; an address pointing at it would be dead.
+  const address = JSON.parse(bundle).entries.find(({ document }) => document.endpoint && document.reference.startsWith(`${palette}@${version}/`));
+  const serverFile = path.join(out, 'private', `${palette}@${version}`, 'llmsTxt', 'llmsTxt.server.json');
+  const server = existsSync(serverFile) ? JSON.parse(readFileSync(serverFile, 'utf8')) : null;
+  if (!server || server.id !== address?.document.reference || !server.offers?.handlers?.some(({ name }) => name === address.document.endpoint.handler)) {
+    throw new Error('Expected the bundled llmsTxt server side to offer the handler its address points at');
+  }
   mkdirSync(path.join(dir, 'site-assets'), { recursive: true });
   for (const [file, bytes] of files) writeFileSync(path.join(dir, 'site-assets', file), bytes);
   writeFileSync(path.join(dir, 'site-pages.json'), bundle);

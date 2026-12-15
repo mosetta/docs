@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { gatherDocs } from './tools/gather.mjs';
 import { gatherGuides } from './tools/guides.mjs';
+import { renderLlmsTxt } from './tools/llmsTxt.mjs';
 import { docsSitePages } from './tools/sitePages.mjs';
 import { markdownBlocks } from './tools/markdown.mjs';
 
@@ -47,5 +48,22 @@ export function systemPages({ version, assetUrl }) {
       children: [layout],
     },
   }));
+  // `/llms.txt` is an address, not a page: its document carries the whole text, and the handler of
+  // this palette's `llmsTxt` server side answers it. Locked, like the other addresses, so the editor
+  // cannot edit what the tools write.
+  const llmsTxt = renderLlmsTxt({ guides, documented, routes: pages.map(({ route }) => route) });
+  entries.push({
+    kind: 'pages',
+    name: 'llmsTxt',
+    locked: true,
+    document: {
+      id: 'llmsTxt',
+      reference: ref('@mosetta/docs', 'llmsTxt') + '/server',
+      pattern: '/llms.txt',
+      endpoint: { kind: 'handler', handler: 'llmsTxt' },
+      settings: { text: llmsTxt },
+      children: [],
+    },
+  });
   return [...entries, ...sharedPages].sort((a, b) => a.name.localeCompare(b.name));
 }

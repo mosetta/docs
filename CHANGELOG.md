@@ -1,5 +1,10 @@
 # docs
 
+## 0.0.40
+
+- Add the `/llms.txt` address: a `text/plain` index of the documentation for AI agents and plain HTTP clients, listing every guide, package page, the CLI commands, a working tile example and the rules of a portable project. Its `llmsTxt` handler answers with every link made absolute, so one bundle serves both stages.
+- The quick start shows `npm create mosetta@latest . --yes`, which scaffolds a project into the current folder without prompts.
+
 ## 0.0.39
 
 - Build the site independently from the npm Author SDK and a pinned API snapshot. Package diagrams and shared pages for either stage.

@@ -3,6 +3,15 @@ import { palette, version } from './pack.mjs';
 import { stageOf } from './targets.mjs';
 
 const { site } = stageOf(process.argv[2]);
+// The text index is an address: a plain client gets it without a browser.
+const index = await fetch(`${site}/llms.txt`, { redirect: 'error', signal: AbortSignal.timeout(30_000) });
+const indexType = index.headers.get('content-type') ?? '';
+const indexText = await index.text();
+if (index.status !== 200 || !/^text\/plain\b/i.test(indexType) || !indexText.startsWith('# Mosetta\n')
+  || /\]\(\//.test(indexText) || !indexText.includes(`](${site}/`)) {
+  throw new Error(`Expected HTTP 200 text/plain with absolute links at ${site}/llms.txt`);
+}
+console.log(`${site}/llms.txt HTTP 200, ${indexType}`);
 const browser = await chromium.launch();
 const errors = [];
 const sheets = new Set();

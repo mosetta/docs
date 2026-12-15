@@ -29,24 +29,42 @@ Share a draft preview link with teammates, then click Publish. Your site goes li
 
 ## Path B: Author a Full-Stack Tile Locally (Node 22+)
 
-Scaffold a standalone Mosetta project in 30 seconds — no cloud account or Docker required:
+Scaffold a standalone Mosetta project in 30 seconds — no cloud account or Docker required. Each tab shows two ways in: into a new folder (`my-site`), or into the folder you're already in (`.`) — there, `--yes` skips the prompts, so no terminal is needed:
 
 ```tabs
 === npm bash
+# Into a new folder:
 npm create mosetta@latest my-site
 cd my-site
 npm install
 npx mosetta dev
 
+# Or into the folder you're already in:
+npm create mosetta@latest . --yes
+npm install
+npx mosetta dev
+
 === pnpm bash
+# Into a new folder:
 pnpm create mosetta@latest my-site
 cd my-site
 pnpm install
 pnpm exec mosetta dev
 
+# Or into the folder you're already in:
+pnpm create mosetta@latest . --yes
+pnpm install
+pnpm exec mosetta dev
+
 === bun bash
+# Into a new folder:
 bun create mosetta@latest my-site
 cd my-site
+bun install
+bunx mosetta dev
+
+# Or into the folder you're already in:
+bun create mosetta@latest . --yes
 bun install
 bunx mosetta dev
 ```
@@ -132,7 +150,8 @@ Define the React UI side (`waitlist.component.tsx`):
 
 ```tsx title="tiles/waitlist/waitlist.component.tsx"
 import { defineComponentSide, useSettings } from '@mosetta/react';
-import { EServerActionStart, useServerAction } from '@mosetta/react/server-action';
+import { useServerAction } from '@mosetta/react/server-action';
+import { EServerActionStart } from '@mosetta/server-action/core';
 import { joinWaitlistToken } from './waitlistCommon';
 
 export default defineComponentSide<{ heading: string }>({

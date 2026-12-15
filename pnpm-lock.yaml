@@ -25,6 +25,9 @@ importers:
       '@mosetta/react':
         specifier: 0.0.59
         version: 0.0.59
+      '@mosetta/server-action':
+        specifier: 0.0.59
+        version: 0.0.59
       '@mosetta/settings':
         specifier: 0.0.59
         version: 0.0.59

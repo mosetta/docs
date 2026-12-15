@@ -5,6 +5,8 @@ import path from 'node:path';
 import { build, cli, composeBundle, digestOf, palette, repo, version } from './pack.mjs';
 import { stageOf } from './targets.mjs';
 import { gatherDocs } from './gather.mjs';
+import { gatherGuides } from './guides.mjs';
+import { renderLlmsTxt } from './llmsTxt.mjs';
 
 const [target] = process.argv.slice(2);
 const { api, cabinet, code, site } = stageOf(target);
@@ -81,4 +83,18 @@ for (const route of ['/', '/quick-start', '/core']) {
     if (attempt === 6) throw new Error(`Expected HTTP 200 with ${palette}@${version} at ${site + route}`);
     await delay(2_000);
   }
+}
+// The text index is an address, not a page: its handler answers the text this build wrote, every
+// link made absolute on the stage's origin.
+const expected = renderLlmsTxt({ guides: gatherGuides(), documented: gatherDocs().documented });
+for (let attempt = 1; attempt <= 6; attempt++) {
+  const response = await fetch(`${site}/llms.txt`, { redirect: 'error', signal: AbortSignal.timeout(30_000) });
+  const type = response.headers.get('content-type') ?? '';
+  const served = (await response.text()).replaceAll(`](${site}`, '](');
+  if (response.status === 200 && type.startsWith('text/plain') && served === expected) {
+    console.log(`${site}/llms.txt HTTP 200, ${type}`);
+    break;
+  }
+  if (attempt === 6) throw new Error(`Expected HTTP 200 text/plain with the llms.txt of this build at ${site}/llms.txt (HTTP ${response.status}, ${type})`);
+  await delay(2_000);
 }

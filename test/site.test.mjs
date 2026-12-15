@@ -9,7 +9,9 @@ it('declares a host-independent palette in package.json', () => {
   expect(pkg.name).toBe('@mosetta/docs');
   expect(pkg.description.trim()).toBeTruthy();
   expect(pkg.main).toBeUndefined();
-  expect(pkg.exports).toEqual({ './*': './tiles/*/*.component.tsx' });
+  expect(pkg.exports).toEqual({ './*': './tiles/*/*.component.tsx', './llmsTxt': './tiles/llmsTxt/llmsTxt.server.ts' });
+  // The handler imports the Author SDK's server side: a production dependency, pinned with the rest.
+  expect(pkg.dependencies['@mosetta/server-action']).toBe(pkg.dependencies['@mosetta/core']);
   expect(pkg.mosetta).toEqual({});
   expect(existsSync('mosetta.json')).toBe(false);
   for (const key of ['brand', 'libraries', 'devLibraries', 'publish', 'id']) expect(pkg[key]).toBeUndefined();
@@ -47,6 +49,17 @@ it('packs a deterministic, complete set of pages, previews and assets', () => {
     document: {
       reference: expect.stringMatching(/^@mosetta\/editor@\d+\.\d+\.\d+\/mcp\/server$/),
       endpoint: { handler: 'mcp' },
+    },
+  });
+  expect(page('llmsTxt')).toMatchObject({
+    locked: true,
+    document: {
+      id: 'llmsTxt',
+      reference: `${palette}@${version}/llmsTxt/server`,
+      pattern: '/llms.txt',
+      endpoint: { kind: 'handler', handler: 'llmsTxt' },
+      settings: { text: expect.stringContaining('# Mosetta') },
+      children: [],
     },
   });
   expect(JSON.stringify(page('home'))).not.toMatch(/\bNew site\b|Your site is ready|Open the editor at \/workbench to change this page/i);

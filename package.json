@@ -1,10 +1,11 @@
 {
   "name": "@mosetta/docs",
-  "version": "0.0.39",
+  "version": "0.0.40",
   "private": true,
   "description": "The blocks of mosetta's documentation site: a site on the platform whose pages are made from the doc comments in the framework's code",
   "exports": {
-    "./*": "./tiles/*/*.component.tsx"
+    "./*": "./tiles/*/*.component.tsx",
+    "./llmsTxt": "./tiles/llmsTxt/llmsTxt.server.ts"
   },
   "mosetta": {},
   "scripts": {
@@ -20,6 +21,7 @@
   "dependencies": {
     "@mosetta/core": "0.0.59",
     "@mosetta/react": "0.0.59",
+    "@mosetta/server-action": "0.0.59",
     "@mosetta/settings": "0.0.59",
     "@mosetta/ui": "0.0.59",
     "react": "19.2.0"

@@ -30,7 +30,9 @@ export function gatherDocs() {
   if (issues.length) throw new Error(issues.map((issue) => issue.message).join('\n'));
   const knownTiles = new Set(snapshot.tiles);
   for (const name of readdirSync(path.join(repo, 'tiles'))) {
-    if (existsSync(path.join(repo, 'tiles', name, `${name}.component.tsx`))) knownTiles.add(`@mosetta/docs/${name}`);
+    const dir = path.join(repo, 'tiles', name);
+    // a tile of this palette by either of its sides: a component, or a server side an address points at
+    if (existsSync(path.join(dir, `${name}.component.tsx`)) || existsSync(path.join(dir, `${name}.server.ts`))) knownTiles.add(`@mosetta/docs/${name}`);
   }
   return { repo, sdk, documented, index, knownTiles, editorVersion, uiVersion, sharedPages };
 }
