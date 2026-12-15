@@ -1,5 +1,9 @@
 # docs
 
+## 0.0.41
+
+- The links of `/llms.txt` name `https` on a public site reached through a TLS-terminating proxy: behind its Caddy the self-hosted stage hands the request over as `http`, and `0.0.40` answered with `http` links there. A local run keeps the origin it was reached on.
+
 ## 0.0.40
 
 - Add the `/llms.txt` address: a `text/plain` index of the documentation for AI agents and plain HTTP clients, listing every guide, package page, the CLI commands, a working tile example and the rules of a portable project. Its `llmsTxt` handler answers with every link made absolute, so one bundle serves both stages.

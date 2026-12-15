@@ -13,6 +13,20 @@ export function absoluteLinks(text: string, origin: string): string {
   return text.replace(/\]\((\/(?!\/)[^)\s]*)/g, `](${origin}$1`);
 }
 
+const LOOPBACK_HOST_RE = /^(?:localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
+
+/**
+ * The origin a visitor reached the site on. Behind a TLS-terminating proxy (the self-hosted VPS
+ * behind its Caddy) the request arrives here as `http:`; a public site is served over https unless
+ * the proxy says the visitor used http. A loopback address is a local run and stays as it came.
+ */
+export function publicOriginOf(request: Request): string {
+  const url = new URL(request.url);
+  if (url.protocol !== 'http:' || LOOPBACK_HOST_RE.test(url.hostname)) return url.origin;
+  const forwarded = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  return forwarded === 'http' ? url.origin : `https://${url.host}`;
+}
+
 @DiServerEndpoint('llmsTxt', {
   title: 'Documentation index for assistants (llms.txt)',
   description: 'Answers the documentation index for AI agents and plain HTTP clients as text/plain',
@@ -35,7 +49,7 @@ class LlmsTxtEndpoint extends ServerEndpoint {
         headers: { 'content-type': HEADERS['content-type'], 'cache-control': 'no-store' },
       });
     }
-    return new Response(absoluteLinks(text, new URL(request.url).origin), { headers: HEADERS });
+    return new Response(absoluteLinks(text, publicOriginOf(request)), { headers: HEADERS });
   }
 }
 

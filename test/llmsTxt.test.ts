@@ -176,4 +176,25 @@ describe('the handler of the /llms.txt address', () => {
     const source = '](/a) ](/a#b) ](//host/x) ](https://x.dev/y) [a](b) `/a`';
     expect(absoluteLinks(source, 'https://s.dev')).toBe('](https://s.dev/a) ](https://s.dev/a#b) ](//host/x) ](https://x.dev/y) [a](b) `/a`');
   });
+
+  it('names https on a public site reached through a TLS-terminating proxy, and keeps a local run as it came', async () => {
+    const at = (url: string, headers: Record<string, string> = {}) => serverSide.fetch(new Request(url, {
+      headers: { ...headers, [ENDPOINT_HEADER]: HostContextCodec.encodeEndpoint({ address: 'llmsTxt', pattern: '/llms.txt', params: {}, handler: 'llmsTxt', settings: { text } }) },
+    }));
+    const served = async (url: string, headers?: Record<string, string>) => (await at(url, headers)).text();
+
+    // the self-hosted stage behind its Caddy: the request arrives as http, the visitor used https
+    const proxied = await served('http://docs.example.link/llms.txt', { 'x-forwarded-proto': 'https' });
+    expect(proxied).toContain('](https://docs.example.link/quick-start)');
+    expect(proxied).not.toContain('](http://');
+    // the same arrival without the header: a public site is served over https
+    expect(await served('http://docs.example.link/llms.txt')).toBe(proxied);
+    // a list of proxies: what the visitor used is the first
+    expect(await served('http://docs.example.link/llms.txt', { 'x-forwarded-proto': 'https, http' })).toBe(proxied);
+
+    // a site really served over http, and a local run: the origin as it came
+    expect(await served('http://intranet.example/llms.txt', { 'x-forwarded-proto': 'http' })).toContain('](http://intranet.example/quick-start)');
+    expect(await served('http://127.0.0.1:3000/llms.txt', { 'x-forwarded-proto': 'https' })).toContain('](http://127.0.0.1:3000/quick-start)');
+    expect(await served('http://localhost:5173/llms.txt')).toContain('](http://localhost:5173/quick-start)');
+  });
 });
