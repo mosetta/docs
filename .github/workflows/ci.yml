@@ -30,6 +30,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      # The "?" help points of the Workbench (mosetta/editor) link into these guides. A section that
+      # moves, or loses the anchor written above it, fails here, in the repository that moved it.
+      - uses: actions/checkout@v7
+        with:
+          repository: mosetta/editor
+          path: editor-for-help-links
+          persist-credentials: false
+      - run: node editor-for-help-links/scripts/checkHelpLinks.mjs .
   stage:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: check
