@@ -16,8 +16,14 @@ import { DOCS_SHELL_DEFAULTS, DocsPageScrollbar, DocsShellCodec } from './docsSh
 import type { IDocsShellSettings, INavGroup, ISearchEntry, ITocItem, TDocsTheme } from './docsShellCommon';
 import { DocsPageFooter, DocsSidebar, DocsTopBar } from './docsShellNav';
 import { DocsSearchModal, DocsToc } from './docsShellAside';
+import { settleHashSection } from './hashSection';
 
 const DOCS_THEME_OPTIONS = { defaultTheme: 'dark', scope: 'site', storageKey: 'mosetta.site.docs.theme' } as const;
+
+/** scrolls the page to the section of its address once that section is in the document */
+function useHashSection(enabled: boolean): void {
+  useEffect(() => (enabled ? settleHashSection(window) : undefined), [enabled]);
+}
 
 function useThemeSwitch(isolated: boolean): readonly [TDocsTheme, () => void, boolean] {
   const { theme, toggleTheme } = usePlatformTheme({ ...DOCS_THEME_OPTIONS, isolated: isolated || undefined });
@@ -65,6 +71,8 @@ export default defineComponentSide<IDocsShellSettings>({
       window.addEventListener('keydown', onKey);
       return () => window.removeEventListener('keydown', onKey);
     }, []);
+
+    useHashSection(!isPreview);
 
     const groups = useMemo(() => DocsShellCodec.parseArray<INavGroup>(s.sidebarJson), [s.sidebarJson]);
     const toc = useMemo(() => DocsShellCodec.parseArray<ITocItem>(s.tocJson), [s.tocJson]);

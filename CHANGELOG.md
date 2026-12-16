@@ -1,5 +1,9 @@
 # docs
 
+## 0.0.43
+
+- A guide opened at a section (`#anchor`) brings that section into view whenever it appears. The managed Cloud stage at times answers with a page that carries no article and draws it in the browser; a browser scrolls to the fragment only while it reads the document, so such a page stayed at its top and the help points of the Workbench landed nowhere. The shell now scrolls to the section once, on a page the reader has not moved.
+
 ## 0.0.42
 
 - Add the guide `The Workbench`: pages, prefabs and the canvas, tile palettes with managed pages, capabilities, extensions and upgrades, and secrets, domains, scopes, roles and the MCP connector — each section with what it is, where to find it and what the server checks. The help points of the Workbench link to its sections.
