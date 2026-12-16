@@ -176,6 +176,7 @@ describe('the docs site lays the documentation out as Fumadocs pages', () => {
       'why-mosetta',
       'how-it-works',
       'quick-start',
+      'the-workbench',
       'frontend-architecture',
       'server-pipeline',
       'data-and-storage',
@@ -256,6 +257,30 @@ describe('the docs site lays the documentation out as Fumadocs pages', () => {
     const toc: { anchor: string }[] = JSON.parse(String(layout.settings?.tocJson));
     expect(toc.slice(-3).map((entry) => entry.anchor)).toEqual(expectedAnchors);
     expect(nodes.filter((node) => node.reference === 'docs:anchorHeading').slice(-3).map((node) => node.settings?.anchor)).toEqual(expectedAnchors);
+  });
+
+  it('keeps the written anchors the help points of the Workbench land on', () => {
+    const { documented, index } = fixture();
+    const pages = docsSitePages({ documented, index, refs, guides: gatherGuides() });
+    const sectionsOf = (route: string) => flat(pages.find((p) => p.route === route)!.layout)
+      .filter((n) => n.reference === 'docs:anchorHeading')
+      .map((n) => [n.settings?.level, n.settings?.anchor]);
+    // One written anchor per section of the Workbench guide: the "?" points of the Workbench link here.
+    expect(sectionsOf('/the-workbench').filter(([, anchor]) => anchor)).toEqual([
+      [2, 'pages'], [2, 'prefabs'], [2, 'canvas'], [2, 'tile-palettes'], [2, 'managed-pages'], [2, 'capabilities'],
+      [2, 'extensions'], [2, 'upgrades'], [2, 'secrets'], [2, 'domains'], [2, 'scopes'], [2, 'roles'], [2, 'mcp'],
+    ]);
+    // Elsewhere the Workbench guide links on: a level 4 heading takes a written anchor too.
+    expect(sectionsOf('/server-pipeline')).toContainEqual([3, 'mcp-plane']);
+    expect(sectionsOf('/server-pipeline')).toContainEqual([4, 'scoped-secrets']);
+    expect(sectionsOf('/preflight-upgrades-and-sync')).toContainEqual([2, 'mass-upgrade']);
+    // A heading with a written anchor keeps the words it had: no second anchor is made of them.
+    expect(sectionsOf('/the-workbench').filter(([level]) => level === 1)).toEqual([[1, '']]);
+    const search = JSON.parse(String(pages.find((p) => p.route === '/')!.layout.settings?.searchJson));
+    // The search lists the level 2 headings by the same anchors; a level 3 one (the \ `/mcp\ ` plane) is reached by its links.
+    expect(search.some((entry: { href: string }) => entry.href === '/the-workbench#tile-palettes')).toBe(true);
+    expect(search.some((entry: { href: string }) => entry.href === '/preflight-upgrades-and-sync#mass-upgrade')).toBe(true);
+    expect(search.some((entry: { href: string }) => entry.href === '/server-pipeline#mcp-plane')).toBe(false);
   });
 
   it('embeds liveExample, callout, and diagram nodes generated straight from @doc comments', () => {

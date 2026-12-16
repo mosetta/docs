@@ -54,6 +54,7 @@ export const migrations = defineMigrations({
 
 When upgrading a block from version `fromVersion` to `toVersion`, Mosetta sorts declared semver keys and executes all steps satisfying `fromVersion < step <= toVersion` in order. During `mosetta build`, the migrations map is tree-shaken into a lightweight, zero-Zod `component.migrations.mjs` bundle that runs inside an isolated sandbox with no outbound network access.
 
+<a id="mass-upgrade" name="mass-upgrade"></a>
 ## 3. Mass Palette Upgrades & Batch Rollback
 
 When a new palette version is released, existing pages and prefabs remain pinned to their current versions until upgraded. You can plan, apply, and roll back upgrades across a site from three identical interfaces backed by the same planner:

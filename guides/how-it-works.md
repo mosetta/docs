@@ -86,4 +86,4 @@ The **Factory** is the portable runtime that turns an incoming HTTP request into
 - **Public API endpoints:** Alongside pages and reusable prefabs, sites can mount custom HTTP route handlers for webhooks, RSS feeds, and integrations.
 - **Native MCP + OAuth 2.1:** Every Mosetta site exposes its own `/mcp` endpoint with OAuth 2.1 consent and role-based scopes—making the site first-class for both the built-in AI assistant and external agents like Claude.
 
-Next: try both paths in [Quick Start](/quick-start), or explore how Mosetta compares to other tools in [How Mosetta Compares](/compare).
+Next: try both paths in [Quick Start](/quick-start), see where pages, palettes and access are managed in [The Workbench](/the-workbench), or explore how Mosetta compares to other tools in [How Mosetta Compares](/compare).

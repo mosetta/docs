@@ -1,5 +1,10 @@
 # docs
 
+## 0.0.42
+
+- Add the guide `The Workbench`: pages, prefabs and the canvas, tile palettes with managed pages, capabilities, extensions and upgrades, and secrets, domains, scopes, roles and the MCP connector — each section with what it is, where to find it and what the server checks. The help points of the Workbench link to its sections.
+- A guide heading can take a written anchor (`<a id="…" name="…"></a>` above it), which stays put when the words of the heading change. The mass upgrade, scoped secrets and `/mcp` plane sections have one now, and the site test refuses a guide link to a section that does not exist.
+
 ## 0.0.41
 
 - The links of `/llms.txt` name `https` on a public site reached through a TLS-terminating proxy: behind its Caddy the self-hosted stage hands the request over as `http`, and `0.0.40` answered with `http` links there. A local run keeps the origin it was reached on.

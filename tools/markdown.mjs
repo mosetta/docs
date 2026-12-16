@@ -1,7 +1,8 @@
 // A SMALL MARKDOWN READER for the documentation the doc comments make: headings, paragraphs,
 // fenced code (with optional title="..."), lists, quotes, tables, inline code, emphasis, links —
 // plus generative doc directives (`@preview`, `@callout`, `@diagram`, standalone `![alt](src)`,
-// ```preview, ```callout, ```tabs, ```steps, ```cards) and explicit `<a id>` anchors.
+// ```preview, ```callout, ```tabs, ```steps, ```cards) and explicit `<a id>` anchors: one written
+// above a heading gives that heading its anchor, so a link to it survives the words being reworded.
 const PREVIEW_PACKAGE = /^(?:@[a-z0-9][a-z0-9-]{0,63}\/)?[a-z0-9][a-z0-9._-]{0,63}$/;
 
 /** valid callout tones matching `tiles/callout` */
@@ -29,6 +30,8 @@ const UL_RE = /^(\s*)[-*+]\s+(.*)$/;
 const OL_RE = /^(\s*)\d+[.)]\s+(.*)$/;
 const TABLE_SEP_RE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 const ANCHOR_LINE_RE = /^\s*<a id="([\w.-]+)" name="[\w.-]+"><\/a>\s*$/;
+/** an anchor a link can name: the rule of the anchored heading's `anchor` setting */
+const ANCHOR_ID_RE = /^[A-Za-z0-9][\w.-]{0,127}$/;
 const PREVIEW_LINE_RE = /^@preview\s+(.+)$/;
 const CALLOUT_LINE_RE = /^@callout\s+(.+)$/;
 const DIAGRAM_LINE_RE = /^@diagram\s+(.+)$/;
@@ -36,6 +39,45 @@ const IMAGE_LINE_RE = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/;
 
 /** a table row's cells (outer pipes optional; `\|` is a literal pipe) */
 const cellsOf = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+
+/** the words of a Markdown text, without marks and link addresses */
+export const plainOf = (markdown) => String(markdown)
+  .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
+  .replace(/`+([^`]+)`+/g, '$1')
+  .replace(/(\*\*|__)(\S[\s\S]*?\S|\S)\1/g, '$2')
+  .replace(/(^|\W)[*_](\S[^*_]*?\S|\S)[*_](?=\W|$)/g, '$1$2');
+
+/** the anchor made of a heading's words: lower case, everything else turned to dashes */
+export const headingAnchorOf = (text) => plainOf(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+/**
+ * The anchor of every heading a link can land on (levels 2 to 4) in a Markdown text: the one
+ * written above the heading where there is one, else one made of the heading's words; a second
+ * heading with the same words gets `-2`, the next `-3`. Throws when a written anchor is taken twice.
+ * @param {string} markdown
+ * @param {string} [where] names the text in an error
+ * @returns {Map<number, string>} the anchor by the heading's index among `markdownBlocks(markdown)`
+ */
+export function headingAnchorsOf(markdown, where = '') {
+  /** @type {Map<number, string>} */
+  const anchors = new Map();
+  const taken = new Set();
+  markdownBlocks(markdown).forEach((block, index) => {
+    if (block.type !== 'heading' || block.level < 2) return;
+    if (block.anchor) {
+      if (taken.has(block.anchor)) throw new Error(`${where ? `${where}: ` : ''}two headings land on #${block.anchor}`);
+      taken.add(block.anchor);
+      anchors.set(index, block.anchor);
+      return;
+    }
+    const base = headingAnchorOf(block.text) || 'section';
+    let id = base;
+    for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;
+    taken.add(id);
+    anchors.set(index, id);
+  });
+  return anchors;
+}
 
 /** parse a JSON object string for preview props */
 function parsePropsObject(raw) {
@@ -253,7 +295,7 @@ function parseCodeTitle(meta) {
 }
 
 /**
- * @typedef {{ type: 'heading', level: number, text: string }
+ * @typedef {{ type: 'heading', level: number, text: string, anchor?: string }
  *   | { type: 'paragraph', text: string }
  *   | { type: 'code', language: string, title?: string, code: string }
  *   | { type: 'preview', tile: string, title: string, caption: string, props: Record<string, unknown>, propsRaw: string, code: string, error: string | null }
@@ -262,7 +304,7 @@ function parseCodeTitle(meta) {
  *   | { type: 'tabs', items: { label: string, language: string, code: string }[], error: string | null }
  *   | { type: 'steps', items: { title: string, body: string }[], error: string | null }
  *   | { type: 'cards', items: { title: string, href: string, icon: string, description: string }[], error: string | null }
- *   | { type: 'anchor', id: string }
+ *   | { type: 'anchor', id: string, error: string }
  *   | { type: 'rule' }
  *   | { type: 'quote', markdown: string }
  *   | { type: 'list', ordered: boolean, items: string[] }
@@ -275,9 +317,15 @@ export function markdownBlocks(markdown) {
   const out = [];
   let i = 0;
   const paragraph = [];
+  /** the anchor line last read, until the heading under it says which heading it names */
+  let anchorWritten = null;
   const flush = () => {
     if (paragraph.length) out.push({ type: 'paragraph', text: paragraph.join(' ') });
     paragraph.length = 0;
+  };
+  const anchorError = (id, why) => {
+    anchorWritten = null;
+    out.push({ type: 'anchor', id, error: `the anchor "${id}" is not used: ${why}` });
   };
   while (i < lines.length) {
     const line = lines[i];
@@ -285,6 +333,10 @@ export function markdownBlocks(markdown) {
       flush();
       i += 1;
       continue;
+    }
+    if (anchorWritten !== null && !HEADING_RE.test(line)) {
+      flush();
+      anchorError(anchorWritten, 'write it right above the heading it names');
     }
     const trimmed = line.trim();
     const previewDirective = PREVIEW_LINE_RE.exec(trimmed);
@@ -344,14 +396,20 @@ export function markdownBlocks(markdown) {
     const heading = HEADING_RE.exec(line);
     if (heading) {
       flush();
-      out.push({ type: 'heading', level: heading[1].length, text: heading[2] });
+      const level = heading[1].length;
+      const anchor = anchorWritten;
+      anchorWritten = null;
+      if (anchor !== null && level === 1) anchorError(anchor, 'the title of a page takes none; name a heading of level 2, 3 or 4');
+      else if (anchor !== null && !ANCHOR_ID_RE.test(anchor)) anchorError(anchor, 'use letters, digits, dashes, dots and underscores, starting with a letter or a digit');
+      out.push({ type: 'heading', level, text: heading[2], ...(anchor !== null && out.at(-1)?.type !== 'anchor' ? { anchor } : {}) });
       i += 1;
       continue;
     }
     const anchor = ANCHOR_LINE_RE.exec(line);
     if (anchor) {
       flush();
-      out.push({ type: 'anchor', id: anchor[1] });
+      if (anchorWritten !== null) anchorError(anchorWritten, 'write it right above the heading it names');
+      anchorWritten = anchor[1];
       i += 1;
       continue;
     }
@@ -411,5 +469,6 @@ export function markdownBlocks(markdown) {
     i += 1;
   }
   flush();
+  if (anchorWritten !== null) anchorError(anchorWritten, 'write it right above the heading it names');
   return out;
 }

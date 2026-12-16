@@ -25,7 +25,7 @@ describe('the text of /llms.txt', () => {
   it('lists every guide and every documented package on the route the site serves it at', () => {
     const guideRoutes = guides.map((guide: { slug: string }) => `/${guide.slug}`);
     const packageRoutes = documented.map((pkg: { name: string }) => routeOf(pkg));
-    expect(guideRoutes).toHaveLength(12);
+    expect(guideRoutes).toHaveLength(13);
     expect(packageRoutes).toHaveLength(20);
     // the site keeps /mcp for its connector: the MCP package lives at /mcp-reference
     expect(packageRoutes).toContain('/mcp-reference');

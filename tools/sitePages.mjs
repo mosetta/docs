@@ -6,7 +6,10 @@
 import path from 'node:path';
 import { renderLinks, sectionIdOf, settingsTable } from '@mosetta/build/docs';
 import { HERO_MOSAIC_ASSET, resolveDiagramAsset } from './assets.mjs';
-import { markdownBlocks } from './markdown.mjs';
+import { headingAnchorsOf, markdownBlocks, plainOf } from './markdown.mjs';
+
+// Read and written elsewhere for years: the plain words of a Markdown text stay where they were read from.
+export { plainOf } from './markdown.mjs';
 
 const GITHUB_REPO = 'https://github.com/mosetta/mosetta';
 const GROUP_ORDER = ['Getting Started', 'Core Concepts', 'Architecture', 'Reference'];
@@ -21,6 +24,7 @@ const GUIDE_CARD_META = {
   compare: { icon: 'compass', badge: 'Trade-offs' },
   'self-hosting-and-platform': { icon: 'server', badge: 'Portability' },
   'packages-and-protocol': { icon: 'book', badge: 'Protocol' },
+  'the-workbench': { icon: 'blocks', badge: 'Workbench' },
 };
 
 /** a package's address on the site: its name without the scope (`/core`, `/ui-kit-react`) */
@@ -75,13 +79,6 @@ export function toInline(markdown) {
   });
 }
 
-export const plainOf = (markdown) => String(markdown)
-  .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
-  .replace(/`+([^`]+)`+/g, '$1')
-  .replace(/(\*\*|__)(\S[\s\S]*?\S|\S)\1/g, '$2')
-  .replace(/(^|\W)[*_](\S[^*_]*?\S|\S)[*_](?=\W|$)/g, '$1$2');
-
-const headingAnchorOf = (text) => plainOf(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const trimSnippet = (text, max = 96) => {
   const clean = plainOf(text).replace(/\s+/g, ' ').trim();
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
@@ -296,16 +293,12 @@ function buildSearchIndex(guides, documented) {
     const route = guideRouteOf(g);
     const group = g.group || 'Guides';
     entries.push({ title: plainOf(g.title), href: route, group, snippet: trimSnippet(g.description || g.title) });
-    const seen = new Set();
-    for (const block of markdownBlocks(g.markdown)) {
-      if (block.type !== 'heading' || block.level !== 2) continue;
-      const base = headingAnchorOf(block.text) || 'section';
-      let id = base;
-      let n = 2;
-      while (seen.has(id)) { id = `${base}-${n}`; n += 1; }
-      seen.add(id);
-      entries.push({ title: plainOf(block.text), href: `${route}#${id}`, group: plainOf(g.shortTitle || g.title), snippet: trimSnippet(g.description || '') });
-    }
+    const anchors = headingAnchorsOf(g.markdown, g.file);
+    markdownBlocks(g.markdown).forEach((block, index) => {
+      const anchor = anchors.get(index);
+      if (block.type !== 'heading' || block.level !== 2 || !anchor) return;
+      entries.push({ title: plainOf(block.text), href: `${route}#${anchor}`, group: plainOf(g.shortTitle || g.title), snippet: trimSnippet(g.description || '') });
+    });
   }
   for (const p of documented) {
     const route = routeOf(p);
@@ -462,30 +455,23 @@ export function docsSitePages({
 
   const guidePage = (guide) => {
     const b = new PageBlocks(refs, imageUrlOf);
-    const seen = new Set();
+    const fromRepoFile = guide.file || `guides/${guide.slug}.md`;
+    const blocks = markdownBlocks(guide.markdown);
+    const anchors = headingAnchorsOf(guide.markdown, fromRepoFile);
     const toc = [];
     const content = [];
-    const fromRepoFile = guide.file || `guides/${guide.slug}.md`;
-    const uniqueAnchor = (text) => {
-      const base = headingAnchorOf(text) || 'section';
-      let id = base;
-      let n = 2;
-      while (seen.has(id)) { id = `${base}-${n}`; n += 1; }
-      seen.add(id);
-      return id;
-    };
-    for (const block of markdownBlocks(guide.markdown)) {
-      if (block.type === 'heading') {
-        let anchor = '';
-        if (block.level === 2 || block.level === 3) {
-          anchor = uniqueAnchor(block.text);
-          toc.push({ title: plainOf(block.text), anchor, level: block.level });
-        }
-        content.push(b.heading(toInline(block.text), block.level, anchor));
-      } else {
+    blocks.forEach((block, index) => {
+      if (block.type !== 'heading') {
         content.push(...b.renderBlock(block, 0, { fromRepoFile, diagramBadge: guide.group || 'Guide' }));
+        return;
       }
-    }
+      // Levels 2 and 3 make the table of contents; a written anchor also lets a level 4 be linked to.
+      const anchor = anchors.get(index) ?? '';
+      if (block.level === 2 || block.level === 3) {
+        toc.push({ title: plainOf(block.text), anchor, level: block.level });
+      }
+      content.push(b.heading(toInline(block.text), block.level, anchor));
+    });
     if (!content.some((n) => n.reference === refs.docs('anchorHeading') && n.settings?.level === 1)) {
       content.unshift(b.heading(toInline(guide.title), 1));
     }

@@ -112,17 +112,19 @@ Every `ServerAction` and `ServerEndpoint` must implement `authorize()`—it is a
 - For team/editor checks, ask `can(caller, 'content.publish', 'pages/blog/*')` from `@mosetta/server-action/access`. Hosts expand user roles into flat permission allowances before vouching for `caller`, so tile code checks **permissions, never role names**.
 - Public callers are bounded automatically by host limits before reaching your code: **30 req/min per tile** (`429`), **64 KB max body** (`413`), and **same-origin check** (`403 CROSS_ORIGIN`).
 
+<a id="scoped-secrets" name="scoped-secrets"></a>
 #### Scoped Secrets (`SECRETS_TOKEN`)
 
 Secrets (`UPPER_SNAKE_CASE`, max 8 KB) are sealed with AES-GCM bound to `(site, scope, name)` and never placed in environment variables. Scopes cascade from narrowest to widest:
 - `/<pkg>/<tile>` (one tile, any version, e.g. `/@acme/billing/pay`) → overrides `/<pkg>` (the site's palette, e.g. `/@acme/billing`) → overrides `/` (all palettes on the site).
-- Set via Cabinet **Secrets** tab, CLI stdin (`mosetta secret put STRIPE_KEY --site acme --tile billing < key.txt`), or locally in `.mosetta/secrets.json` (git-ignored).
+- Set in the Workbench (**Secrets**, see [Secrets](/the-workbench#secrets)), via the CLI (`mosetta secret put STRIPE_KEY --site acme --tile billing < key.txt`), or locally in `.mosetta/secrets.json` (git-ignored).
 - SSR page renders **never** receive secrets or `DATABASE_TOKEN`—only authorized server actions and endpoints do.
 
 #### Custom HTTP Endpoints (`@DiServerEndpoint`)
 
 Alongside typed RPC actions, a `.server.ts` file can expose full HTTP handlers (webhooks, RSS feeds, OAuth callbacks) via `@DiServerEndpoint('stripeHook', { description: '...', route: '/hooks/stripe' })` extending `ServerEndpoint`, with optional Zod endpoint settings and `authorize()`. Editors mount and publish them under **API** in the workbench, sharing the exact same route table as pages so collisions are impossible.
 
+<a id="mcp-plane" name="mcp-plane"></a>
 ### 3. The `/mcp` AI & Automation Plane
 
 Every Mosetta site can expose a standards-compliant **Model Context Protocol (MCP)** endpoint at `/mcp` secured by **OAuth 2.1 + PKCE** and dynamic client registration:

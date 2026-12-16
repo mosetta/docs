@@ -28,6 +28,9 @@ framework's code.
 - `how-it-works.md` — the four-concept mental model (Tiles, Palettes, Blueprints, Factory).
 - `quick-start.md` — two paths: 5-minute Cloud Studio start and building a full-stack React + SQLite
   tile, in a new folder or in the one you are already in.
+- `the-workbench.md` — the Workbench a section at a time: pages, prefabs and the canvas, tile palettes
+  with their capabilities, extensions and upgrades, and secrets, domains, scopes, roles and the MCP
+  connector. Its headings carry written anchors; the help points of the Workbench link to them.
 - `compare.md` — honest comparison against AI monolith builders, visual editors, micro-frontends, and PaaS.
 - `telemetry.md` — investigate site health with MQL, alerts, dashboards, and MCP.
 - `self-hosting-and-platform.md` — open-source protocol freedom vs managed Mosetta Cloud convenience.
