@@ -1,5 +1,9 @@
 # docs
 
+## 0.0.44
+
+- Identify the documentation palette with a book icon and guide cover.
+
 ## 0.0.43
 
 - A guide opened at a section (`#anchor`) brings that section into view whenever it appears. The managed Cloud stage at times answers with a page that carries no article and draws it in the browser; a browser scrolls to the fragment only while it reads the document, so such a page stayed at its top and the help points of the Workbench landed nowhere. The shell now scrolls to the section once, on a page the reader has not moved.

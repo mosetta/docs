@@ -1,13 +1,17 @@
 {
   "name": "@mosetta/docs",
-  "version": "0.0.43",
+  "version": "0.0.44",
   "private": true,
   "description": "The blocks of mosetta's documentation site: a site on the platform whose pages are made from the doc comments in the framework's code",
   "exports": {
     "./*": "./tiles/*/*.component.tsx",
     "./llmsTxt": "./tiles/llmsTxt/llmsTxt.server.ts"
   },
-  "mosetta": {},
+  "mosetta": {
+    "title": "Docs",
+    "icon": "./assets/icon.svg",
+    "cover": "./assets/cover.svg"
+  },
   "scripts": {
     "lint": "oxlint --deny-warnings tiles tools test system-pages.mjs",
     "typecheck": "tsc --noEmit",

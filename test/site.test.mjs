@@ -14,7 +14,7 @@ it('declares a host-independent palette in package.json', () => {
   expect(pkg.exports).toEqual({ './*': './tiles/*/*.component.tsx', './llmsTxt': './tiles/llmsTxt/llmsTxt.server.ts' });
   // The handler imports the Author SDK's server side: a production dependency, pinned with the rest.
   expect(pkg.dependencies['@mosetta/server-action']).toBe(pkg.dependencies['@mosetta/core']);
-  expect(pkg.mosetta).toEqual({});
+  expect(pkg.mosetta).toEqual({ title: 'Docs', icon: './assets/icon.svg', cover: './assets/cover.svg' });
   expect(existsSync('mosetta.json')).toBe(false);
   for (const key of ['brand', 'libraries', 'devLibraries', 'publish', 'id']) expect(pkg[key]).toBeUndefined();
   expect(JSON.stringify(pkg)).not.toMatch(/https?:\/\/[^\s"']*mosetta\.(?:org|dev|link)|workspace:|file:|link:/);

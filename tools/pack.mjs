@@ -51,6 +51,12 @@ export function build(out, released) {
     || /_ns_|@mosetta\/docs-site/.test(JSON.stringify(manifest))) {
     throw new Error('Unexpected documentation palette manifest');
   }
+  const descriptor = manifest.entities.find(({ reference }) => reference.type === 'distribution');
+  for (const key of ['icon', 'cover']) {
+    if (!descriptor?.[key] || !readFileSync(path.join(dir, descriptor[key])).equals(readImage(path.join(repo, 'assets', key + '.svg')))) {
+      throw new Error(`Missing or incorrect catalog ${key}`);
+    }
+  }
   const { files, bundle } = composeBundle();
   // The CLI logs and skips a server side it cannot bundle; an address pointing at it would be dead.
   const address = JSON.parse(bundle).entries.find(({ document }) => document.endpoint && document.reference.startsWith(`${palette}@${version}/`));

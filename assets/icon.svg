@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <title>Docs</title>
+  <rect width="48" height="48" rx="12" fill="#6d43cb"/>
+  <path d="M24 15Q17 10 9 12V34Q17 32 24 37Q31 32 39 34V12Q31 10 24 15V37"
+    fill="none" stroke="#fff" stroke-width="2.8" stroke-linejoin="round"/>
+</svg>
