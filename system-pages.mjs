@@ -65,5 +65,6 @@ export function systemPages({ version, assetUrl }) {
       children: [],
     },
   });
-  return [...entries, ...sharedPages].sort((a, b) => a.name.localeCompare(b.name));
+  const activeSharedPages = sharedPages.filter((entry) => !entry.name.startsWith('workbenchTelemetry'));
+  return [...entries, ...activeSharedPages].sort((a, b) => a.name.localeCompare(b.name));
 }
