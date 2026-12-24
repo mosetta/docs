@@ -23,12 +23,33 @@ async function request(url, options = {}) {
   return body;
 }
 
+async function requestOptional(url) {
+  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(120_000) });
+  if (response.status === 404) return null;
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body || body.ok === false) {
+    throw new Error(`${url}: HTTP ${response.status} ${body?.error?.code ?? 'INVALID_RESPONSE'}`);
+  }
+  return body;
+}
+
 async function release() {
   const { editorVersion, uiVersion } = gatherDocs();
-  const [catalog, platform] = await Promise.all(['docs', 'platform'].map((project) =>
-    request(`${code}/projects/${project}/index.json`)));
-  for (const [name, pin] of [['@mosetta/editor', editorVersion], ['@mosetta/ui-kit-react', uiVersion]]) {
-    if (!platform.palettes[name]?.versions.includes(pin)) throw new Error(`Release ${name}@${pin} on ${target} first`);
+  const [catalog, platform, editorCatalog, uiCatalog] = await Promise.all([
+    request(`${code}/projects/docs/index.json`),
+    requestOptional(`${code}/projects/platform/index.json`),
+    requestOptional(`${code}/projects/editor/index.json`),
+    requestOptional(`${code}/projects/ui-kit/index.json`),
+  ]);
+  for (const [name, pin, own] of [
+    ['@mosetta/editor', editorVersion, editorCatalog],
+    ['@mosetta/ui-kit-react', uiVersion, uiCatalog],
+  ]) {
+    const ownEntry = own?.palettes?.[name];
+    const platformEntry = platform?.palettes?.[name];
+    if (!ownEntry?.latest && !platformEntry?.versions?.includes(pin)) {
+      throw new Error(`Release ${name}@${pin} on ${target} first`);
+    }
   }
   const current = catalog.palettes[palette];
   // Retrying an interrupted page application can only apply the exact same bytes.
