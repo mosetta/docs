@@ -64,3 +64,22 @@ jobs:
       - run: pnpm smoke "$STAGE"
         env:
           STAGE: ${{ inputs.target }}
+      - name: Check out shared palette self-check helper
+        uses: actions/checkout@v7
+        with:
+          repository: mosetta/mosetta
+          path: mosetta-self-check
+          sparse-checkout: tools/e2e-canary/scripts/paletteSelfCheck.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Post-deploy stage self-check
+        env:
+          STAGE: ${{ inputs.target }}
+        run: |
+          VERSION="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version")"
+          node mosetta-self-check/tools/e2e-canary/scripts/paletteSelfCheck.mjs \
+            --stage "$STAGE" \
+            --project docs \
+            --palette @mosetta/docs \
+            --version "$VERSION" \
+            --require-assets
